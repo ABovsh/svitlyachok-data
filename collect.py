@@ -26,6 +26,12 @@ def update(region):
     days = PROVIDERS[region](fetch, now.date())
     target = Path("data") / (region + ".json")
     old = json.loads(target.read_text()) if target.exists() else {}
+    today = now.date().isoformat()
+    if today not in days:
+        # The operator shows only tomorrow: today stays as it was last published, never disappears.
+        if today not in old.get("days", {}):
+            raise ValueError("Today is neither on the page nor stored")
+        days = {today: old["days"][today], **days}
     same = old.get("days") == days
     if same and "checked" in old and now - datetime.fromisoformat(old["checked"]) < HEARTBEAT:
         return

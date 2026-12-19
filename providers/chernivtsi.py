@@ -29,9 +29,14 @@ def parse(html, expected):
 
 def collect(fetch, today):
     html = fetch(URL)
-    days = {today.isoformat(): parse(html, today)}
+    tomorrow = today + timedelta(days=1)
+    try:
+        days = {today.isoformat(): parse(html, today)}
+    except Outdated:
+        # In the evening the operator may drop today and show the next day at both addresses.
+        # The caller keeps the stored today beside it.
+        return {tomorrow.isoformat(): parse(html, tomorrow)}
     if 'href="/shutdowns/?next"' in html:
-        tomorrow = today + timedelta(days=1)
         # The link appears while the operator is still publishing: its page may show today's date
         # for a while. Today stays published; a malformed tomorrow still fails.
         try:
